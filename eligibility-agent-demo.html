@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eligibility Verification Agent — Live Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<style>
+:root{
+  --bg:#eef2f5; --panel:#fff; --ink:#0f1f2e; --muted:#5d6f80; --line:#dbe3ea;
+  --brand:#0b6e6e; --brand-d:#084f4f; --brand-t:#e0f1f0;
+  --ok:#17803d; --ok-t:#e1f3e7; --warn:#a55a00; --warn-t:#fdf0d9;
+  --bad:#b3261e; --bad-t:#fbe5e3; --run:#1a5fb4; --run-t:#e2edfb;
+  --r:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--run);outline-offset:2px}
+header{background:var(--ink);color:#fff}
+.hwrap{max-width:1180px;margin:0 auto;padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.logo{width:34px;height:34px;border-radius:8px;background:var(--brand);display:grid;place-items:center;font-weight:600}
+header h1{font-size:17px;margin:0;font-weight:600}
+header p{margin:0;color:#9db2c4;font-size:13px}
+.demo-tag{margin-left:auto;background:#17313f;border:1px solid #2b4a5c;color:#bfe3df;font-size:12px;padding:5px 10px;border-radius:99px}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.stat b{display:block;font-size:26px;font-weight:600;letter-spacing:-.01em}
+.stat span{color:var(--muted);font-size:13px}
+.stat.hl{background:var(--brand);border-color:var(--brand);color:#fff}
+.stat.hl span{color:#cfeceb}
+.grid{display:grid;grid-template-columns:400px 1fr;gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.card-h{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card-h h2{font-size:15px;margin:0;font-weight:600}
+.card-h small{color:var(--muted)}
+.btns{margin-left:auto;display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 13px;font-weight:500;color:var(--ink)}
+.btn:hover{background:#f5f8fa}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-d)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left;background:#fff;border-left:0;border-right:0;border-top:0;position:relative}
+.row:last-child{border-bottom:0;border-radius:0 0 var(--r) var(--r)}
+.row:hover{background:#f7fafb}
+.row.sel{background:var(--brand-t);box-shadow:inset 3px 0 0 var(--brand)}
+.row .n{font-weight:600}
+.row .s{color:var(--muted);font-size:13px;grid-column:1}
+.row .t{grid-column:2;grid-row:1 / span 2;align-self:center;text-align:right}
+.chip{display:inline-block;font-size:12px;font-weight:500;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.c-q{background:#edf1f4;color:var(--muted)}
+.c-run{background:var(--run-t);color:var(--run)}
+.c-ok{background:var(--ok-t);color:var(--ok)}
+.c-warn{background:var(--warn-t);color:var(--warn)}
+.c-bad{background:var(--bad-t);color:var(--bad)}
+.c-run::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--run);margin-right:6px;animation:p 1s infinite}
+@keyframes p{50%{opacity:.25}}
+.secs{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.empty{padding:50px 24px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;padding:11px 12px;color:var(--muted);border-bottom:2px solid transparent;font-weight:500}
+.tab[aria-selected=true]{color:var(--brand);border-color:var(--brand)}
+.pane{padding:16px}
+.pt{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
+.pt h3{margin:0;font-size:19px}
+.pt p{margin:0;color:var(--muted);font-size:13px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.kv div{background:#f6f9fa;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kv span{display:block;font-size:12px;color:var(--muted)}
+.kv b{font-weight:600}
+.bar{margin:12px 0}
+.bar .l{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.bar .tr{height:9px;background:#e6edf2;border-radius:99px;overflow:hidden}
+.bar .fi{height:100%;background:var(--brand);border-radius:99px;transition:width .8s ease}
+.flags{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.flags li{padding:10px 12px;border-radius:8px;font-size:14px}
+.flags .w{background:var(--warn-t);color:#6d3b00}
+.flags .b{background:var(--bad-t);color:#7d1a14}
+.flags .g{background:var(--ok-t);color:#0f5a29}
+.rev{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rev small{color:var(--muted);margin-right:auto}
+.log{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;background:#0f1f2e;color:#cfe0ec;border-radius:8px;padding:14px;max-height:340px;overflow:auto;white-space:pre-wrap}
+.log .ts{color:#6fa8a6}
+.log .ok{color:#7fe0a5}
+.audit{margin-top:14px;font-size:13px;color:var(--muted)}
+.audit div{padding:6px 0;border-top:1px dashed var(--line)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cmp>div{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.cmp .m{background:#f6f9fa}
+.cmp b{font-size:22px;display:block}
+.roi{margin-top:16px}
+.roi-b{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:18px 16px}
+.sl{margin-bottom:14px}
+.sl label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.sl input{width:100%;accent-color:var(--brand)}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.res div{background:var(--brand-t);border-radius:8px;padding:14px}
+.res b{font-size:24px;display:block;color:var(--brand-d)}
+.res span{font-size:13px;color:var(--muted)}
+.note{color:var(--muted);font-size:12.5px;margin:14px 0 40px;text-align:center}
+.card{box-shadow:0 1px 2px rgba(15,31,46,.05)}
+.row{padding:13px 18px}
+.qfoot{display:flex;justify-content:space-between;padding:11px 18px;border-top:1px solid var(--line);background:#f8fafb;border-radius:0 0 var(--r) var(--r)}
+.link{background:none;border:0;color:var(--brand);font-weight:500;padding:0}
+.link:hover{text-decoration:underline}
+.link:disabled{color:#9aabb8;cursor:not-allowed;text-decoration:none}
+.new{font-size:11px;background:var(--brand-t);color:var(--brand-d);border-radius:4px;padding:1px 6px;margin-left:6px;font-weight:500}
+dialog{border:0;border-radius:14px;padding:0;width:min(460px,92vw);box-shadow:0 20px 60px rgba(15,31,46,.3);color:var(--ink)}
+dialog::backdrop{background:rgba(15,31,46,.5)}
+dialog form{padding:22px}
+dialog h2{margin:0 0 4px;font-size:18px}
+dialog p.sub{margin:0 0 16px;color:var(--muted);font-size:13px}
+.f{display:grid;gap:5px;margin-bottom:12px;font-size:13px;font-weight:500}
+.f input,.f select{font:inherit;font-weight:400;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dact{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.roi-b{grid-template-columns:1fr}.kv{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="hwrap">
+  <div class="logo" aria-hidden="true">E</div>
+  <div><h1>Eligibility Verification Agent</h1><p>Checks insurance coverage 72 hours before every appointment</p></div>
+  <span class="demo-tag">Demo with fictional patients. No real data.</span>
+</div></header>
+
+<main>
+  <section class="stats" aria-label="Today's results">
+    <div class="stat"><b id="s-done">0 / 8</b><span>Checks completed</span></div>
+    <div class="stat"><b id="s-avg">—</b><span>Average time per check (agent)</span></div>
+    <div class="stat"><b id="s-rev">0</b><span>Need staff attention</span></div>
+    <div class="stat hl"><b id="s-saved">0 min</b><span>Staff time saved so far</span></div>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-label="Appointment queue">
+      <div class="card-h">
+        <div><h2>Appointments on Tuesday, Dec 22</h2><small id="qsub">8 patients, 72 hours out</small></div>
+        <div class="btns">
+          <button class="btn" id="add">Add patient</button>
+          <button class="btn primary" id="run">Run agent</button>
+        </div>
+      </div>
+      <div id="queue"></div>
+      <div class="qfoot"><button class="link" id="reset">Reset demo</button><button class="link" id="pdfall" disabled>Download all as PDF</button></div>
+    </section>
+
+    <section class="card" aria-label="Patient details" id="detail"></section>
+  </div>
+
+  <section class="card roi" aria-label="Savings calculator">
+    <div class="card-h"><h2>What this saves your clinic</h2><small>Move the sliders to match your practice</small></div>
+    <div class="roi-b">
+      <div>
+        <div class="sl"><label for="r1">Eligibility checks per day <b id="v1">60</b></label><input id="r1" type="range" min="10" max="300" value="60"></div>
+        <div class="sl"><label for="r2">Minutes per manual check <b id="v2">10</b></label><input id="r2" type="range" min="3" max="25" value="10"></div>
+        <div class="sl"><label for="r3">Staff cost per hour <b id="v3">$24</b></label><input id="r3" type="range" min="15" max="50" value="24"></div>
+      </div>
+      <div class="res">
+        <div><b id="o1">—</b><span>staff hours saved per month</span></div>
+        <div><b id="o2">—</b><span>labor cost saved per month</span></div>
+        <div><b id="o3">—</b><span>checks done before the visit</span></div>
+        <div><b id="o4">—</b><span>staff time still needed for exceptions</span></div>
+      </div>
+    </div>
+  </section>
+  <p class="note">Estimate assumes 22 working days a month and that the agent resolves about 88% of checks without help. Replace with your own numbers.</p>
+</main>
+
+<dialog id="addDlg">
+  <form id="addForm">
+    <h2>Add a patient</h2>
+    <p class="sub">Use a made-up patient. The agent will check them like the others.</p>
+    <label class="f">Full name<input name="name" required placeholder="e.g. Sarah Mitchell"></label>
+    <div class="f2">
+      <label class="f">Date of birth<input name="dob" type="date" required value="1980-05-14"></label>
+      <label class="f">Appointment time<input name="time" type="time" required value="16:00"></label>
+    </div>
+    <div class="f2">
+      <label class="f">Insurance<select name="payer" id="fPayer"></select></label>
+      <label class="f">Member ID<input name="member" required value="MB48201937"></label>
+    </div>
+    <label class="f">Service<select name="svc" id="fSvc"></select></label>
+    <label class="f">Simulated coverage<select name="cov"><option value="active">Active</option><option value="ended">Ended last month</option></select></label>
+    <div class="dact"><button type="button" class="btn" id="addCancel">Cancel</button><button class="btn primary" type="submit">Add to queue</button></div>
+  </form>
+</dialog>
+
+<script>
+const MANUAL_MIN = 11; // minutes a person typically spends per manual check (portal login, search, read, type into EHR)
+const P = [
+ {id:1,name:"Maria Delgado",dob:"03/14/1958",time:"8:30 AM",svc:"CPAP setup (E0601)",payer:"Aetna PPO",member:"W482915073",plan:"Aetna Choice POS II",eff:"01/01/2026",ded:[1500,1500],oop:[4000,2100],copay:"$25 specialist",coins:20,pa:false,flags:[["g","Coverage active. Deductible fully met, so only 20% coinsurance applies."]]},
+ {id:2,name:"James Whitfield",dob:"11/02/1971",time:"9:00 AM",svc:"Office visit (99214)",payer:"UnitedHealthcare",member:"UHC771204488",plan:"UHC Choice Plus",eff:"01/01/2026",ded:[3000,640],oop:[6500,640],copay:"$40 specialist",coins:30,pa:false,flags:[["w","Deductible not met: $2,360 left. Patient will owe the full allowed amount first. Collect estimate at check-in."]]},
+ {id:3,name:"Priya Nair",dob:"07/29/1985",time:"9:45 AM",svc:"MRI lumbar spine (72148)",payer:"Cigna",member:"U3390218841",plan:"Cigna Open Access Plus",eff:"03/01/2025",ded:[1000,1000],oop:[5000,3200],copay:"$30 specialist",coins:10,pa:true,flags:[["w","Prior authorization required for this service. Hand off to the Prior Authorization Agent."],["g","Coverage active. Deductible met."]]},
+ {id:4,name:"Robert Okafor",dob:"05/17/1949",time:"10:30 AM",svc:"Wheelchair eval (K0823)",payer:"Medicare Part B",member:"1EG4-TE5-MK72",plan:"Original Medicare Part B",eff:"05/01/2014",ded:[240,240],oop:[0,0],copay:"None",coins:20,pa:false,flags:[["g","Coverage active. Part B deductible met."],["w","Face-to-face visit must be documented within 6 months of the order for DME."]]},
+ {id:5,name:"Linda Hargrove",dob:"09/08/1963",time:"11:15 AM",svc:"Follow-up visit (99213)",payer:"Blue Cross Blue Shield",member:"XYZ908712346",plan:"BCBS PPO Standard",eff:"01/01/2024",term:"11/30/2026",inactive:true,ded:[0,0],oop:[0,0],copay:"—",coins:0,pa:false,flags:[["b","Coverage ended on 11/30/2026. Call the patient for new insurance before the visit."]]},
+ {id:6,name:"Daniel Cho",dob:"12/21/1990",time:"1:00 PM",svc:"Physical therapy eval (97161)",payer:"Humana",member:"H55820917",plan:"Humana Gold Plus HMO",eff:"01/01/2026",ded:[0,0],oop:[3900,310],copay:"$20 specialist",coins:0,pa:false,flags:[["w","HMO plan: referral from primary care provider must be on file. None found in the chart."]]},
+ {id:7,name:"Aisha Rahman",dob:"02/03/1979",time:"2:15 PM",svc:"Sleep study (95810)",payer:"Anthem",member:"AMH304518827",plan:"Anthem Blue Access PPO",eff:"01/01/2026",ded:[2000,2000],oop:[5500,2750],copay:"$35 specialist",coins:20,pa:true,flags:[["w","Prior authorization required for sleep studies. Hand off to the Prior Authorization Agent."],["g","Coverage active. Deductible met."]]},
+ {id:8,name:"Thomas Becker",dob:"06/12/1955",time:"3:30 PM",svc:"Office visit (99213)",payer:"Medicare Advantage (Humana)",member:"MA7420158834",plan:"Humana Gold Plus PPO",eff:"01/01/2026",ded:[0,0],oop:[4500,900],copay:"$0 primary care",coins:0,pa:false,flags:[["g","Coverage active. $0 copay for this visit."]]}
+];
+P.forEach(p=>{p.state="queued";p.sec=null;p.log=[];p.audit=[];p.approved=false});
+let sel=null, running=false, tab="summary", timers=[];
+const $=id=>document.getElementById(id);
+const money=n=>"$"+n.toLocaleString();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const nowT=()=>new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+
+function chip(p){
+  if(p.state==="queued") return '<span class="chip c-q">Waiting</span>';
+  if(p.state==="running") return '<span class="chip c-run">Checking</span>';
+  if(p.approved) return '<span class="chip c-ok">Approved</span>';
+  if(p.inactive) return '<span class="chip c-bad">Coverage ended</span>';
+  const issues=p.flags.filter(f=>f[0]!=="g").length;
+  return issues? '<span class="chip c-warn">Review needed</span>' : '<span class="chip c-ok">Verified</span>';
+}
+function renderQueue(){
+  $("queue").innerHTML=P.map(p=>`<button class="row ${sel===p.id?"sel":""}" data-id="${p.id}">
+    <span class="n">${p.name}</span><span class="t">${chip(p)}${p.sec?`<span class="secs">${p.sec.toFixed(1)} sec</span>`:""}</span>
+    <span class="s">${p.time} · ${p.svc} · ${p.payer}</span></button>`).join("");
+  document.querySelectorAll(".row").forEach(b=>b.onclick=()=>{sel=+b.dataset.id;tab="summary";renderQueue();renderDetail()});
+}
+function edi(p){
+  const [last,first]=p.name.split(" ").reverse();
+  const rem=Math.max(p.ded[0]-p.ded[1],0);
+  return `ST*271*0001~
+BHT*0022*11*${100000+p.id}*20261219*1421~
+NM1*PR*2*${p.payer.toUpperCase()}*****PI*${60000+p.id*37}~
+NM1*IL*1*${last.toUpperCase()}*${first.toUpperCase()}****MI*${p.member}~
+DMG*D8*${p.dob.slice(6)+p.dob.slice(0,2)+p.dob.slice(3,5)}~
+DTP*346*D8*${p.eff.slice(6)+p.eff.slice(0,2)+p.eff.slice(3,5)}~
+${p.inactive?"EB*6*IND*30":"EB*1*IND*30"}**${p.plan.toUpperCase()}~
+EB*C*IND*30**23***${p.ded[0]}~
+EB*C*IND*30**29***${rem}~
+EB*A*IND*98****${p.coins/100}~
+${p.pa?"EB*CB*IND*"+"AR"+"*****Y  (prior auth required)~\n":""}SE*14*0001~
+
+(Illustrative X12 271 response, simplified for the demo.)`;
+}
+function renderDetail(){
+  const d=$("detail");
+  const p=P.find(x=>x.id===sel);
+  if(!p){d.innerHTML=`<div class="empty"><b>Pick a patient or run the agent</b>Press "Run agent" to check all 8 appointments, then click any patient to see what it found.</div>`;return}
+  if(p.state==="queued"){d.innerHTML=`<div class="empty"><b>${p.name} is waiting</b>The agent has not checked this patient yet. Press "Run agent" to start.</div>`;return}
+  const tabs=`<div class="tabs" role="tablist">${[["summary","Coverage summary"],["log","Agent activity"],["raw","Payer response (271)"]].map(([k,l])=>`<button class="tab" role="tab" aria-selected="${tab===k}" data-t="${k}">${l}</button>`).join("")}</div>`;
+  let body="";
+  if(tab==="log"){
+    body=`<div class="log">${p.log.map(l=>`<span class="ts">[${l.t}s]</span> ${l.m}`).join("\n")||"Starting…"}</div>`;
+  } else if(tab==="raw"){
+    body=p.state==="running"?`<div class="empty">Waiting for the payer to respond…</div>`:`<div class="log">${edi(p)}</div>`;
+  } else if(p.state==="running"){
+    body=`<div class="empty"><b>Checking ${p.payer}…</b>Watch the "Agent activity" tab for live steps.</div>`;
+  } else {
+    const dedPct=p.ded[0]?Math.round(p.ded[1]/p.ded[0]*100):100, oopPct=p.oop[0]?Math.round(p.oop[1]/p.oop[0]*100):0;
+    body=`<div class="pt"><div><h3>${p.name}</h3><p>DOB ${p.dob} · Member ID ${p.member}</p></div><div style="margin-left:auto">${chip(p)}</div></div>
+    <div class="kv"><div><span>Payer</span><b>${p.payer}</b></div><div><span>Plan</span><b>${p.plan}</b></div><div><span>${p.inactive?"Coverage ended":"Coverage since"}</span><b>${p.inactive?p.term:p.eff}</b></div>
+    <div><span>Copay</span><b>${p.copay}</b></div><div><span>Coinsurance</span><b>${p.coins?p.coins+"%":"None"}</b></div><div><span>Prior auth</span><b>${p.pa?"Required":"Not required"}</b></div></div>
+    ${p.inactive?"":`<div class="bar"><div class="l"><span>Deductible</span><span>${money(p.ded[1])} of ${money(p.ded[0])} met</span></div><div class="tr"><div class="fi" style="width:${dedPct}%"></div></div></div>
+    <div class="bar"><div class="l"><span>Out-of-pocket maximum</span><span>${money(p.oop[1])} of ${money(p.oop[0])} used</span></div><div class="tr"><div class="fi" style="width:${oopPct}%"></div></div></div>`}
+    <ul class="flags">${p.flags.map(f=>`<li class="${f[0]}">${f[1]}</li>`).join("")}</ul>
+    <div class="rev"><small>Nothing is saved to the EHR until a staff member approves.</small>
+      <button class="btn" id="pdf">Download PDF</button>
+      <button class="btn" id="edit" ${p.approved?"disabled":""}>Edit</button>
+      <button class="btn primary" id="appr" ${p.approved?"disabled":""}>${p.approved?"Approved":"Approve and save to EHR"}</button></div>
+    <div class="audit"><b style="color:var(--ink)">Audit log</b>${p.audit.map(a=>`<div>${a}</div>`).join("")}</div>`;
+  }
+  d.innerHTML=tabs+`<div class="pane">${body}</div>`;
+  d.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderDetail()});
+  const a=$("appr"); if(a) a.onclick=()=>{p.approved=true;p.audit.push(`${nowT()} · Approved by front.desk@clinic (demo user). Coverage details written to the patient record.`);renderAll()};
+  const pd=$("pdf"); if(pd) pd.onclick=()=>pdfOne(p);
+  const e=$("edit"); if(e) e.onclick=()=>{p.audit.push(`${nowT()} · Opened for edit by front.desk@clinic (demo user).`);renderDetail();alert("In the real product, staff can change any field here before approving. Every change is recorded in the audit log.")};
+}
+function stats(){
+  const done=P.filter(p=>p.sec!==null);
+  $("qsub").textContent=`${P.length} patients, 72 hours out`;
+  $("pdfall").disabled=!done.length;
+  $("s-done").textContent=`${done.length} / ${P.length}`;
+  $("s-avg").textContent=done.length?(done.reduce((a,p)=>a+p.sec,0)/done.length).toFixed(1)+" sec":"—";
+  $("s-rev").textContent=P.filter(p=>p.sec!==null&&!p.approved&&p.flags.some(f=>f[0]!=="g")).length;
+  const saved=done.reduce((a,p)=>a+MANUAL_MIN-p.sec/60,0);
+  $("s-saved").textContent=saved>=60?(saved/60).toFixed(1)+" hrs":Math.round(saved)+" min";
+}
+function renderAll(){renderQueue();renderDetail();stats()}
+
+async function run(){
+  if(running)return; running=true; $("run").disabled=true; $("run").textContent="Running…";
+  for(const p of P){
+    if(p.sec!==null) continue;
+    p.state="running"; p.log=[]; if(sel===null||sel===p.id||true){sel=p.id} renderAll();
+    const t0=performance.now();
+    const steps=[
+      `Read appointment: ${p.svc}, ${p.time}`,
+      `Sent EDI 270 inquiry to ${p.payer}`,
+      `Received EDI 271 response`,
+      `Extracted plan, deductible, copay and coinsurance`,
+      `Checked rules for ${p.svc.split(" (")[0].toLowerCase()}: prior auth ${p.pa?"required":"not required"}`,
+      p.inactive?`Coverage has ended. Flagged for staff`:`Prepared summary for staff review`
+    ];
+    for(const s of steps){
+      await sleep(380+Math.random()*420);
+      p.log.push({t:((performance.now()-t0)/1000).toFixed(1),m:s});
+      if(sel===p.id) renderDetail();
+    }
+    p.sec=(performance.now()-t0)/1000; p.state="done";
+    p.audit.push(`${nowT()} · Agent completed check in ${p.sec.toFixed(1)} sec. Waiting for staff review.`);
+    renderAll();
+  }
+  running=false; $("run").textContent="Run agent"; $("run").disabled=P.every(p=>p.sec!==null);
+  sel=P.find(p=>p.flags.some(f=>f[0]!=="g"))?.id||sel; tab="summary"; renderAll();
+}
+$("run").onclick=run;
+$("reset").onclick=()=>{ if(running){location.reload();return}
+  for(let i=P.length-1;i>=0;i--) if(P[i].added) P.splice(i,1);
+  P.forEach(p=>{p.state="queued";p.sec=null;p.log=[];p.audit=[];p.approved=false}); sel=null; tab="summary"; $("run").disabled=false; renderAll();};
+
+// ---------- Add patient ----------
+const PAYERS={"Aetna PPO":"Aetna Choice POS II","UnitedHealthcare":"UHC Choice Plus","Cigna":"Cigna Open Access Plus","Blue Cross Blue Shield":"BCBS PPO Standard","Anthem":"Anthem Blue Access PPO","Humana":"Humana Gold Plus HMO","Medicare Part B":"Original Medicare Part B"};
+const SERVICES=[["Office visit (99213)",false],["Office visit (99214)",false],["Physical therapy eval (97161)",false],["CPAP setup (E0601)",false],["MRI lumbar spine (72148)",true],["Sleep study (95810)",true]];
+$("fPayer").innerHTML=Object.keys(PAYERS).map(k=>`<option>${k}</option>`).join("");
+$("fSvc").innerHTML=SERVICES.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join("");
+function seed(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}h=h||1;return ()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return ((h>>>0)%1000)/1000}}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+function fmtTime(t){const [h,m]=t.split(":").map(Number);return `${((h+11)%12)+1}:${String(m).padStart(2,"0")} ${h<12?"AM":"PM"}`}
+$("add").onclick=()=>$("addDlg").showModal();
+$("addCancel").onclick=()=>$("addDlg").close();
+$("addForm").onsubmit=e=>{
+  e.preventDefault();
+  const f=new FormData($("addForm")), name=f.get("name").trim(), member=f.get("member").trim(), payer=f.get("payer");
+  const [y,m,d]=f.get("dob").split("-"), svc=SERVICES[+f.get("svc")], ended=f.get("cov")==="ended";
+  const r=seed(name+member), medicare=payer==="Medicare Part B";
+  const dedT=medicare?240:pick(r,[0,500,1000,1500,2500,3000]);
+  const dedM=ended?0:(r()>.45?dedT:Math.round(dedT*r()/10)*10);
+  const oopT=medicare?0:pick(r,[4000,5000,6500]);
+  const oopM=medicare?0:Math.round(oopT*r()*.6/50)*50;
+  const flags=[];
+  if(ended) flags.push(["b","Coverage ended on 12/15/2026. Call the patient for new insurance before the visit."]);
+  else{
+    flags.push(["g",dedM>=dedT?"Coverage active. Deductible fully met.":"Coverage active."]);
+    if(dedM<dedT) flags.push(["w",`Deductible not met: ${money(dedT-dedM)} left. Collect an estimate at check-in.`]);
+    if(svc[1]) flags.push(["w",`Prior authorization required for ${svc[0].split(" (")[0].toLowerCase()}. Hand off to the Prior Authorization Agent.`]);
+    if(payer==="Humana") flags.push(["w","HMO plan: referral from primary care provider must be on file."]);
+  }
+  P.push({id:Math.max(...P.map(x=>x.id))+1,added:true,name,dob:`${m}/${d}/${y}`,time:fmtTime(f.get("time")),svc:svc[0],payer,member,plan:PAYERS[payer],
+    eff:"01/01/2026",term:"12/15/2026",inactive:ended,ded:[dedT,dedM],oop:[oopT,oopM],
+    copay:medicare?"None":pick(r,["$20 specialist","$25 specialist","$30 specialist","$40 specialist"]),
+    coins:ended?0:(medicare?20:pick(r,[10,20,30])),pa:!ended&&svc[1],flags,
+    state:"queued",sec:null,log:[],audit:[],approved:false});
+  sel=P[P.length-1].id; tab="summary";
+  $("addDlg").close(); $("addForm").reset();
+  if(!running){$("run").disabled=false}
+  renderAll();
+};
+
+// ---------- PDF reports ----------
+const clean=s=>String(s).replace(/[—–]/g,"-").replace(/·/g,"|");
+function statusText(p){return p.approved?"Approved by staff":p.inactive?"Coverage ended":p.flags.some(f=>f[0]!=="g")?"Review needed":"Verified"}
+function drawReport(d,p){
+  const W=612,M=48; let y;
+  d.setFillColor(15,31,46); d.rect(0,0,W,78,"F");
+  d.setTextColor(255,255,255); d.setFont("helvetica","bold"); d.setFontSize(18); d.text("Eligibility Verification Report",M,38);
+  d.setFont("helvetica","normal"); d.setFontSize(10); d.setTextColor(180,205,215);
+  d.text("Prepared by the Eligibility Verification Agent  |  "+new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"}),M,58);
+  y=112; d.setTextColor(15,31,46); d.setFont("helvetica","bold"); d.setFontSize(16); d.text(clean(p.name),M,y);
+  d.setFontSize(11); d.text(statusText(p),W-M,y,{align:"right"});
+  d.setFont("helvetica","normal"); d.setFontSize(10); d.setTextColor(93,111,128);
+  y+=18; d.text(clean(`DOB ${p.dob}  |  Member ID ${p.member}`),M,y);
+  y+=14; d.text(clean(`Appointment: Tue Dec 22, ${p.time}  |  ${p.svc}`),M,y);
+  y+=16; d.setDrawColor(219,227,234); d.line(M,y,W-M,y); y+=24;
+  const items=[["Payer",p.payer],["Plan",p.plan],[p.inactive?"Coverage ended":"Coverage since",p.inactive?p.term:p.eff],["Copay",p.copay],["Coinsurance",p.coins?p.coins+"%":"None"],["Prior authorization",p.pa?"Required":"Not required"]];
+  items.forEach((it,i)=>{
+    const x=i%2?W/2+10:M, yy=y+Math.floor(i/2)*40;
+    d.setFont("helvetica","normal"); d.setFontSize(9); d.setTextColor(93,111,128); d.text(it[0],x,yy);
+    d.setFont("helvetica","bold"); d.setFontSize(11); d.setTextColor(15,31,46); d.text(clean(it[1]),x,yy+15);
+  });
+  y+=3*40+6;
+  if(!p.inactive){
+    [["Deductible",p.ded],["Out-of-pocket maximum",p.oop]].forEach(([lab,v])=>{
+      const pct=v[0]?Math.min(v[1]/v[0],1):1;
+      d.setFont("helvetica","normal"); d.setFontSize(10); d.setTextColor(15,31,46); d.text(lab,M,y);
+      d.text(`${money(v[1])} of ${money(v[0])} ${lab==="Deductible"?"met":"used"}`,W-M,y,{align:"right"});
+      d.setFillColor(230,237,242); d.roundedRect(M,y+6,W-2*M,7,3.5,3.5,"F");
+      d.setFillColor(11,110,110); if(pct>0) d.roundedRect(M,y+6,Math.max((W-2*M)*pct,7),7,3.5,3.5,"F");
+      y+=34;
+    });
+  }
+  y+=6; d.setFont("helvetica","bold"); d.setFontSize(12); d.setTextColor(15,31,46); d.text("Findings",M,y); y+=14;
+  const col={g:[23,128,61],w:[165,90,0],b:[179,38,30]};
+  p.flags.forEach(f=>{
+    const lines=d.splitTextToSize(clean(f[1]),W-2*M-16); const h=lines.length*13+8;
+    d.setFillColor(...col[f[0]]); d.rect(M,y-9,3,h,"F");
+    d.setFont("helvetica","normal"); d.setFontSize(10); d.setTextColor(15,31,46); d.text(lines,M+12,y+2);
+    y+=h+6;
+  });
+  y+=10; d.setFont("helvetica","bold"); d.setFontSize(12); d.text("Audit trail",M,y); y+=14;
+  d.setFont("helvetica","normal"); d.setFontSize(9); d.setTextColor(93,111,128);
+  (p.audit.length?p.audit:["No entries yet."]).forEach(a=>{const l=d.splitTextToSize(clean(a),W-2*M);d.text(l,M,y);y+=l.length*12+2});
+  d.setFontSize(8); d.setTextColor(140,155,168);
+  d.text("Demo report. Fictional patient and simulated payer response. Not for clinical or billing use.",M,760);
+}
+function newPdf(){
+  if(!window.jspdf){alert("The PDF library could not load. Check your internet connection and try again.");return null}
+  return new window.jspdf.jsPDF({unit:"pt",format:"letter"});
+}
+function pdfOne(p){
+  const d=newPdf(); if(!d)return;
+  drawReport(d,p); d.save(`eligibility-${p.name.toLowerCase().replace(/[^a-z]+/g,"-")}.pdf`);
+}
+$("pdfall").onclick=()=>{
+  const list=P.filter(p=>p.sec!==null); if(!list.length)return;
+  const d=newPdf(); if(!d)return;
+  list.forEach((p,i)=>{if(i)d.addPage();drawReport(d,p)});
+  d.save("eligibility-reports-all-patients.pdf");
+};
+
+// ROI calculator
+function roi(){
+  const c=+$("r1").value, m=+$("r2").value, r=+$("r3").value, days=22, auto=.88;
+  $("v1").textContent=c; $("v2").textContent=m; $("v3").textContent="$"+r;
+  const hrs=c*days*m*auto/60;
+  $("o1").textContent=Math.round(hrs).toLocaleString()+" hrs";
+  $("o2").textContent="$"+Math.round(hrs*r).toLocaleString();
+  $("o3").textContent=Math.round(c*days).toLocaleString();
+  $("o4").textContent=Math.round(c*days*(1-auto)*m/60)+" hrs";
+}
+["r1","r2","r3"].forEach(i=>$(i).oninput=roi);
+roi(); renderAll();
+</script>
+</body>
+</html>
